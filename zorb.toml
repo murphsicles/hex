@@ -1,0 +1,10 @@
+[package]
+name = "@data/hex"
+version = "0.4.3"
+edition = "2026"
+authors = ["The Zeta Foundation <team@z-lang.org>"]
+description = "Hex encoding and decoding for Zeta — encode/decode bytes to hex strings"
+license = "MIT"
+repository = "https://github.com/murphsicles/hex"
+keywords = ["hex", "encoding", "bsv"]
+categories = ["encoding::hex"]

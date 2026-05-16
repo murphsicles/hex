@@ -1,0 +1,113 @@
+// hex - Hex encoding and decoding for Zeta
+// Ported from Rust crate hex v0.4.3
+// License: MIT
+// Repository: https://github.com/murphsicles/hex
+
+// Character lookup tables
+const HEX_CHARS: &[u8] = b"0123456789abcdef"
+const HEX_CHARS_UPPER: &[u8] = b"0123456789ABCDEF"
+
+// Decode lookup: -1 means invalid
+fn build_decode_table() -> [i8; 256] {
+    let mut table = [-1i8; 256]
+    let hex = b"0123456789abcdefABCDEF"
+    for i in 0..22 {
+        let c = hex[i]
+        let val = if c >= b'a' && c <= b'f' {
+            (c - b'a' + 10) as i8
+        } else if c >= b'A' && c <= b'F' {
+            (c - b'A' + 10) as i8
+        } else {
+            (c - b'0') as i8
+        }
+        table[c as usize] = val
+    }
+    table
+}
+
+/// Encode bytes to a lowercase hex string
+pub fn encode(bytes: &[u8]) -> string {
+    let mut result = string::with_capacity(bytes.len() * 2)
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        result.push(HEX_CHARS[(b >> 4) as usize] as char)
+        result.push(HEX_CHARS[(b & 0x0f) as usize] as char)
+    }
+    result
+}
+
+/// Encode bytes to an uppercase hex string
+pub fn encode_upper(bytes: &[u8]) -> string {
+    let mut result = string::with_capacity(bytes.len() * 2)
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        result.push(HEX_CHARS_UPPER[(b >> 4) as usize] as char)
+        result.push(HEX_CHARS_UPPER[(b & 0x0f) as usize] as char)
+    }
+    result
+}
+
+/// Encode bytes into a pre-allocated destination slice
+pub fn encode_to_slice(bytes: &[u8], dst: &mut [u8]) -> Result {
+    if dst.len() < bytes.len() * 2 {
+        return Err("destination buffer too small")
+    }
+    for i in 0..bytes.len() {
+        let b = bytes[i]
+        dst[i * 2] = HEX_CHARS[(b >> 4) as usize]
+        dst[i * 2 + 1] = HEX_CHARS[(b & 0x0f) as usize]
+    }
+    Ok
+}
+
+/// Decode a hex string into bytes
+pub fn decode(hex_str: &string) -> Result<[u8]> {
+    let src = hex_str.as_bytes()
+    if src.len() % 2 != 0 {
+        return Err("hex string must have an even number of characters")
+    }
+    if src.len() == 0 {
+        return Ok([])
+    }
+    let table = build_decode_table()
+    let mut result = [u8; 0] // placeholder, need dynamic alloc
+    // We'll use the Result type from std
+    let mut out = Vec::<u8>::with_capacity(src.len() / 2)
+    let mut i = 0
+    while i < src.len() {
+        let hi = table[src[i] as usize]
+        let lo = table[src[i + 1] as usize]
+        if hi < 0 || lo < 0 {
+            return Err("invalid hex character")
+        }
+        out.push(((hi << 4) | lo) as u8)
+        i += 2
+    }
+    Ok(out.to_array())
+}
+
+/// Decode a hex string into a pre-allocated destination slice
+pub fn decode_to_slice(hex_str: &string, dst: &mut [u8]) -> Result {
+    let src = hex_str.as_bytes()
+    if src.len() % 2 != 0 {
+        return Err("hex string must have an even number of characters")
+    }
+    if dst.len() < src.len() / 2 {
+        return Err("destination buffer too small")
+    }
+    if src.len() == 0 {
+        return Ok
+    }
+    let table = build_decode_table()
+    let mut i = 0
+    while i < src.len() {
+        let hi = table[src[i] as usize]
+        let lo = table[src[i + 1] as usize]
+        if hi < 0 || lo < 0 {
+            return Err("invalid hex character")
+        }
+        dst[i / 2] = ((hi << 4) | lo) as u8
+        i += 2
+    }
+    Ok
+}
